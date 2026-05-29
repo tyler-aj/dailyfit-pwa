@@ -1,0 +1,3086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+  <!-- ============================================================
+       META & PWA SETUP
+  ============================================================ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="DailyFit" />
+  <link rel="manifest" href="manifest.json" />
+  <title>DailyFit</title>
+
+  <!-- ============================================================
+       GOOGLE FONTS — Bebas Neue (headings) + DM Sans (body)
+  ============================================================ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+
+  <style>
+
+    /* ============================================================
+       CSS VARIABLES
+    ============================================================ */
+    :root {
+      --bg:     #F2EFEA;
+      --yellow: #FCF153;
+      --red:    #FC0000;
+      --black:  #000000;
+      --white:  #FFFFFF;
+
+      --font-heading: 'Bebas Neue', sans-serif;
+      --font-body:    'DM Sans', sans-serif;
+
+      --radius-card: 18px;
+      --nav-height:  68px;
+    }
+
+    /* ============================================================
+       RESET & BASE
+    ============================================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--black);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font-family: var(--font-body);
+      cursor: pointer;
+    }
+
+    input, select {
+      font-family: var(--font-body);
+    }
+
+    /* ============================================================
+       SCREEN SYSTEM
+       All screens exist in the DOM. Only .active is shown.
+       Screens with bottom nav get extra padding at the bottom.
+    ============================================================ */
+    .screen {
+      display: none;
+      min-height: 100dvh;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* screens that sit above the bottom nav */
+    .screen.has-nav {
+      padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 16px);
+    }
+
+    /* Screen slide-in animation — fires whenever a screen becomes active */
+    @keyframes screenSlideIn {
+      from { opacity: 0; transform: translateX(14px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .screen.active {
+      animation: screenSlideIn 0.22s ease forwards;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+
+    /* ============================================================
+       ONBOARDING SCREEN
+    ============================================================ */
+
+    #screen-onboarding {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      background: var(--black);
+    }
+
+    #screen-onboarding.active {
+      display: flex;
+    }
+
+    /* Hero banner */
+    .ob-hero {
+      background: var(--yellow);
+      padding: 56px 28px 36px;
+    }
+
+    .ob-hero h1 {
+      font-family: var(--font-heading);
+      font-size: 80px;
+      line-height: 0.92;
+      color: var(--black);
+    }
+
+    .ob-hero p {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--black);
+      opacity: 0.6;
+    }
+
+    /* Form area */
+    .ob-form {
+      flex: 1;
+      background: var(--bg);
+      border-radius: 28px 28px 0 0;
+      padding: 32px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      overflow-y: auto;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--black);
+      opacity: 0.45;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid var(--black);
+      border-radius: 12px;
+      background: var(--white);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--black);
+      appearance: none;
+      -webkit-appearance: none;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 3px rgba(252,241,83,0.3);
+    }
+
+    /* Two-column row for ft + in */
+    .height-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Goal selector chips */
+    .goal-chips {
+      display: flex;
+      gap: 10px;
+    }
+
+    .goal-chip {
+      flex: 1;
+      padding: 12px 6px;
+      border: 2px solid var(--black);
+      border-radius: 12px;
+      background: var(--white);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .goal-chip.selected {
+      background: var(--yellow);
+      border-color: var(--black);
+    }
+
+    /* Continue button */
+    .btn-continue {
+      width: 100%;
+      padding: 18px;
+      background: var(--black);
+      color: var(--yellow);
+      border: none;
+      border-radius: 14px;
+      font-family: var(--font-heading);
+      font-size: 24px;
+      letter-spacing: 0.06em;
+      margin-top: auto;
+      transition: opacity 0.2s;
+    }
+
+    .btn-continue:active {
+      opacity: 0.75;
+    }
+
+
+    /* ============================================================
+       HOME / DASHBOARD SCREEN
+    ============================================================ */
+
+    /* Top header bar */
+    .dash-header {
+      background: var(--black);
+      padding: 52px 24px 28px;
+      color: var(--white);
+    }
+
+    .dash-header .overline {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.4;
+    }
+
+    .dash-header h2 {
+      font-family: var(--font-heading);
+      font-size: 44px;
+      line-height: 1.0;
+      color: var(--yellow);
+      margin-top: 2px;
+    }
+
+    .dash-header .dash-date {
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0.4;
+      margin-top: 4px;
+    }
+
+    /* ---- Calorie + macro card ---- */
+    .calorie-card {
+      margin: -2px 16px 0;
+      background: var(--yellow);
+      border: 2px solid var(--black);
+      border-radius: 20px;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .calorie-card .card-overline {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.5;
+    }
+
+    .cal-numbers {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin: 4px 0 16px;
+    }
+
+    .cal-numbers .cal-consumed {
+      font-family: var(--font-heading);
+      font-size: 60px;
+      line-height: 1;
+    }
+
+    .cal-numbers .cal-sep {
+      font-family: var(--font-heading);
+      font-size: 22px;
+      opacity: 0.35;
+    }
+
+    .cal-numbers .cal-target {
+      font-family: var(--font-heading);
+      font-size: 28px;
+      opacity: 0.45;
+    }
+
+    .cal-numbers .cal-unit {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.45;
+      align-self: flex-end;
+      padding-bottom: 8px;
+      margin-left: 2px;
+    }
+
+    /* Progress bars */
+    .pbar-wrap {
+      margin-bottom: 12px;
+      position: relative; /* anchor for tooltip */
+    }
+
+    .pbar-wrap:last-child {
+      margin-bottom: 0;
+    }
+
+    .pbar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .pbar-bg {
+      width: 100%;
+      height: 9px;
+      background: rgba(0,0,0,0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .pbar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--black);
+      transition: width 0.4s ease;
+      min-width: 0%;
+    }
+
+    .pbar-fill.protein {
+      background: var(--red);
+    }
+
+    /* ---- Day type chips ---- */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.4;
+      padding: 0 20px;
+      margin-top: 24px;
+      margin-bottom: 10px;
+    }
+
+    .day-chips-scroll {
+      display: flex;
+      gap: 8px;
+      padding: 0 20px 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .day-chips-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .day-chip {
+      flex-shrink: 0;
+      padding: 10px 18px;
+      border: 2px solid var(--black);
+      border-radius: 999px;
+      background: var(--white);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .day-chip.selected {
+      background: var(--black);
+      color: var(--yellow);
+    }
+
+    /* ---- Tracker cards 2×2 grid ---- */
+    .tracker-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 16px;
+      margin-top: 4px;
+    }
+
+    .tracker-card {
+      background: var(--white);
+      border: 2px solid var(--black);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 148px;
+    }
+
+    .tc-icon {
+      font-size: 22px;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .tc-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      opacity: 0.4;
+    }
+
+    .tc-value {
+      font-family: var(--font-heading);
+      font-size: 38px;
+      line-height: 1;
+    }
+
+    .tc-unit {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.4;
+    }
+
+    /* Water card controls */
+    .water-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .btn-round {
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--black);
+      border-radius: 50%;
+      background: var(--bg);
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: background 0.15s;
+    }
+
+    .btn-round:active {
+      background: var(--yellow);
+    }
+
+    /* Steps input */
+    .steps-input-wrap {
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .steps-input-wrap input {
+      width: 100%;
+      border: 2px solid rgba(0,0,0,0.15);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--bg);
+      color: var(--black);
+      outline: none;
+    }
+
+    .steps-input-wrap input:focus {
+      border-color: var(--black);
+    }
+
+    /* Energy score buttons */
+    .energy-row {
+      display: flex;
+      gap: 5px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .energy-btn {
+      flex: 1;
+      height: 32px;
+      border: 2px solid rgba(0,0,0,0.15);
+      border-radius: 7px;
+      background: var(--bg);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .energy-btn.selected {
+      background: var(--yellow);
+      border-color: var(--black);
+    }
+
+    /* Gym yes/no toggle */
+    .gym-toggle {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .gym-btn {
+      flex: 1;
+      padding: 8px 4px;
+      border: 2px solid rgba(0,0,0,0.15);
+      border-radius: 10px;
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .gym-btn.yes.selected {
+      background: var(--black);
+      border-color: var(--black);
+      color: var(--yellow);
+    }
+
+    .gym-btn.no.selected {
+      background: var(--red);
+      border-color: var(--red);
+      color: var(--white);
+    }
+
+
+    /* ============================================================
+       BOTTOM NAVIGATION
+       Fixed at the bottom; hidden during onboarding.
+    ============================================================ */
+    #bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
+      background: var(--white);
+      border-top: 2px solid var(--black);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 8px env(safe-area-inset-bottom, 0px);
+      z-index: 100;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 8px 14px;
+      border: none;
+      background: none;
+      color: var(--black);
+      opacity: 0.3;
+      border-radius: 12px;
+      transition: opacity 0.15s;
+    }
+
+    .nav-item.active {
+      opacity: 1;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .nav-item span {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    /* ============================================================
+       MEAL LOGGER MODAL
+       Slides up from the bottom. Overlay fades in; sheet translates.
+       .open class is toggled via JS with a rAF to trigger transitions.
+    ============================================================ */
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0);
+      z-index: 200;
+      display: flex;
+      align-items: flex-end;
+      pointer-events: none;
+      transition: background 0.28s ease;
+    }
+
+    .modal-overlay.open {
+      background: rgba(0, 0, 0, 0.55);
+      pointer-events: all;
+    }
+
+    .meal-modal {
+      width: 100%;
+      background: var(--bg);
+      border-top: 2px solid var(--black);
+      border-left: 2px solid var(--black);
+      border-right: 2px solid var(--black);
+      border-radius: 24px 24px 0 0;
+      padding: 12px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+      max-height: 92dvh;
+      overflow-y: auto;
+      transform: translateY(110%);
+      transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .modal-overlay.open .meal-modal {
+      transform: translateY(0);
+    }
+
+    /* Drag handle visual */
+    .modal-handle {
+      width: 36px;
+      height: 4px;
+      background: rgba(0,0,0,0.18);
+      border-radius: 999px;
+      margin: 0 auto 18px;
+    }
+
+    /* Modal header row */
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .modal-header h3 {
+      font-family: var(--font-heading);
+      font-size: 28px;
+      letter-spacing: 0.03em;
+    }
+
+    .btn-modal-close {
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--black);
+      border-radius: 50%;
+      background: var(--white);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .btn-modal-close:active {
+      background: var(--bg);
+    }
+
+    /* Section label inside modal */
+    .modal-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.4;
+      margin-bottom: 10px;
+    }
+
+    /* Preset buttons — 2-column grid */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 12px 14px;
+      border: 2px solid var(--black);
+      border-radius: 12px;
+      background: var(--white);
+      text-align: left;
+      transition: background 0.15s;
+    }
+
+    .preset-btn:active {
+      background: var(--yellow);
+    }
+
+    .preset-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--black);
+    }
+
+    .preset-stats {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--black);
+      opacity: 0.45;
+    }
+
+    /* Manual entry fields */
+    .modal-field-full {
+      margin-bottom: 12px;
+    }
+
+    .modal-field-full label,
+    .modal-field label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      opacity: 0.45;
+      margin-bottom: 6px;
+    }
+
+    .modal-field-full input,
+    .modal-field input {
+      width: 100%;
+      padding: 13px 14px;
+      border: 2px solid var(--black);
+      border-radius: 12px;
+      background: var(--white);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--black);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .modal-field-full input:focus,
+    .modal-field input:focus {
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 3px rgba(252,241,83,0.3);
+    }
+
+    /* Two-column row for cal + protein */
+    .modal-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    /* Red save button */
+    .btn-save-meal {
+      width: 100%;
+      padding: 17px;
+      background: var(--red);
+      color: var(--white);
+      border: 2px solid var(--black);
+      border-radius: 14px;
+      font-family: var(--font-heading);
+      font-size: 22px;
+      letter-spacing: 0.06em;
+      transition: opacity 0.2s;
+    }
+
+    .btn-save-meal:active {
+      opacity: 0.8;
+    }
+
+
+    /* ============================================================
+       CENTRE + BUTTON (nav)
+    ============================================================ */
+
+    /* Centre + button */
+    .nav-plus {
+      width: 54px;
+      height: 54px;
+      background: var(--black);
+      border: none;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s;
+      flex-shrink: 0;
+    }
+
+    .nav-plus:active {
+      transform: scale(0.9);
+    }
+
+    .nav-plus svg {
+      width: 26px;
+      height: 26px;
+      color: var(--yellow);
+    }
+
+
+    /* ============================================================
+       ONBOARDING CONFIRMATION TOAST
+       Brief yellow toast that appears after profile is saved,
+       before routing to the dashboard.
+    ============================================================ */
+
+    @keyframes toastLife {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(8px); }
+      15%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+      80%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+    }
+
+    .ob-confirm-toast {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--yellow);
+      color: var(--black);
+      font-family: var(--font-heading);
+      font-size: 20px;
+      letter-spacing: 0.05em;
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: 2px solid var(--black);
+      white-space: nowrap;
+      z-index: 300;
+      pointer-events: none;
+      animation: toastLife 1.0s ease forwards;
+    }
+
+
+    /* ============================================================
+       PROGRESS BAR TOOLTIP
+       Small black bubble that pops above a bar when tapped.
+    ============================================================ */
+
+    .pbar-tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--black);
+      color: var(--yellow);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 5px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 50;
+      animation: tooltipShow 0.14s ease;
+    }
+
+    .pbar-tooltip::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 5px solid transparent;
+      border-top-color: var(--black);
+    }
+
+    @keyframes tooltipShow {
+      from { opacity: 0; transform: translateX(-50%) translateY(4px); }
+      to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+
+    /* ============================================================
+       PROFILE SCREEN
+    ============================================================ */
+
+    .prof-header {
+      background: var(--black);
+      padding: 52px 24px 28px;
+      color: var(--white);
+    }
+
+    .prof-avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .prof-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--yellow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-heading);
+      font-size: 26px;
+      color: var(--black);
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    .prof-name {
+      font-family: var(--font-heading);
+      font-size: 30px;
+      line-height: 1;
+      color: var(--yellow);
+    }
+
+    .prof-goal-tag {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 11px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.6);
+    }
+
+    .prof-stats-row {
+      display: flex;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding-top: 18px;
+    }
+
+    .prof-stat {
+      flex: 1;
+      text-align: center;
+      padding: 0 8px;
+    }
+
+    .prof-stat + .prof-stat {
+      border-left: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .prof-stat-val {
+      font-family: var(--font-heading);
+      font-size: 30px;
+      color: var(--yellow);
+      line-height: 1;
+    }
+
+    .prof-stat-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      opacity: 0.4;
+      margin-top: 3px;
+    }
+
+    /* Settings list */
+    .settings-list {
+      margin: 0 16px;
+      border: 2px solid var(--black);
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--white);
+    }
+
+    .settings-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px;
+      border: none;
+      border-bottom: 1.5px solid rgba(0,0,0,0.07);
+      background: var(--white);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: var(--font-body);
+    }
+
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row:active     { background: var(--bg); }
+
+    .settings-row-inner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .settings-icon {
+      width: 34px;
+      height: 34px;
+      background: var(--bg);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .settings-lbl {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--black);
+      line-height: 1.2;
+    }
+
+    .settings-val {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.4;
+      margin-top: 2px;
+      line-height: 1;
+    }
+
+    .settings-chevron {
+      font-size: 18px;
+      opacity: 0.2;
+      flex-shrink: 0;
+    }
+
+    .settings-row.danger .settings-lbl { color: var(--red); }
+
+    /* Weight section */
+    .weight-section {
+      margin: 0 16px;
+    }
+
+    .weight-input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .weight-input-row input {
+      flex: 1;
+      padding: 13px 14px;
+      border: 2px solid var(--black);
+      border-radius: 12px;
+      background: var(--white);
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--black);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .weight-input-row input:focus {
+      border-color: var(--yellow);
+      box-shadow: 0 0 0 3px rgba(252,241,83,0.3);
+    }
+
+    .btn-log-weight {
+      padding: 13px 18px;
+      background: var(--black);
+      color: var(--yellow);
+      border: 2px solid var(--black);
+      border-radius: 12px;
+      font-family: var(--font-heading);
+      font-size: 17px;
+      letter-spacing: 0.05em;
+      transition: opacity 0.15s;
+    }
+
+    .btn-log-weight:active { opacity: 0.75; }
+
+    /* Weight bar chart */
+    .weight-chart {
+      background: var(--white);
+      border: 2px solid var(--black);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .weight-chart-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.4;
+      margin-bottom: 12px;
+    }
+
+    .weight-chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 80px;
+    }
+
+    .weight-bar-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      height: 100%;
+    }
+
+    .weight-bar {
+      width: 100%;
+      background: var(--yellow);
+      border: 1.5px solid var(--black);
+      border-radius: 4px 4px 0 0;
+      min-height: 4px;
+    }
+
+    .weight-bar.today { background: var(--black); }
+
+    .weight-bar-date {
+      font-size: 9px;
+      font-weight: 600;
+      opacity: 0.4;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .weight-chart-empty {
+      text-align: center;
+      padding: 18px 0;
+      font-size: 13px;
+      opacity: 0.4;
+      line-height: 1.5;
+    }
+
+
+    /* ============================================================
+       SMART WARNING BANNERS
+       Rendered dynamically inside #warnings-zone on the home screen.
+       Each banner is color-coded and has a dismiss X button.
+    ============================================================ */
+
+    .warnings-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px 16px 0;
+    }
+
+    @keyframes bannerIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .warning-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 13px 12px 13px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--black);
+      animation: bannerIn 0.22s ease;
+    }
+
+    /* Left accent stripe via border-left override */
+    .warning-banner.red    { background: #FFECEC; border-left: 5px solid var(--red); }
+    .warning-banner.yellow { background: #FFFDE6; border-left: 5px solid #D4B800; }
+    .warning-banner.blue   { background: #E8F4FD; border-left: 5px solid #2196F3; }
+    .warning-banner.green  { background: #E8F5E9; border-left: 5px solid #43A047; }
+
+    .warning-icon {
+      font-size: 18px;
+      line-height: 1;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .warning-msg {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--black);
+    }
+
+    .warning-dismiss {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: rgba(0,0,0,0.1);
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--black);
+      opacity: 0.55;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+
+    .warning-dismiss:hover { opacity: 1; }
+    .warning-dismiss:active { background: rgba(0,0,0,0.2); }
+
+
+    /* ============================================================
+       DAILY SUMMARY / PROGRESS SCREEN
+    ============================================================ */
+
+    /* Header */
+    .prog-header {
+      background: var(--black);
+      padding: 52px 24px 28px;
+      color: var(--white);
+    }
+
+    .prog-header .overline {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.4;
+    }
+
+    .prog-header h2 {
+      font-family: var(--font-heading);
+      font-size: 44px;
+      line-height: 1;
+      color: var(--yellow);
+      margin-top: 2px;
+    }
+
+    .prog-header .prog-date {
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0.4;
+      margin-top: 4px;
+    }
+
+    .streak-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 12px;
+      padding: 6px 14px;
+      background: var(--yellow);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--black);
+    }
+
+    /* Recovery score ring card */
+    .score-ring-card {
+      margin: -2px 16px 0;
+      background: var(--white);
+      border: 2px solid var(--black);
+      border-radius: 20px;
+      padding: 24px 20px 20px;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .score-ring-wrap {
+      position: relative;
+      width: 150px;
+      height: 150px;
+    }
+
+    .score-ring-svg {
+      width: 150px;
+      height: 150px;
+    }
+
+    .score-ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-number {
+      font-family: var(--font-heading);
+      font-size: 54px;
+      line-height: 1;
+    }
+
+    .score-denom {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.35;
+      letter-spacing: 0.04em;
+    }
+
+    /* Score breakdown pills */
+    .score-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .score-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .score-pill.earned {
+      background: var(--yellow);
+      border: 1.5px solid var(--black);
+      color: var(--black);
+    }
+
+    .score-pill.missed {
+      background: transparent;
+      border: 1.5px solid rgba(0,0,0,0.2);
+      color: var(--black);
+      opacity: 0.4;
+    }
+
+    /* Progress stat cards */
+    .prog-stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 16px;
+      margin-top: 4px;
+    }
+
+    .prog-stat-card {
+      background: var(--white);
+      border: 2px solid var(--black);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .prog-stat-icon {
+      font-size: 20px;
+      margin-bottom: 2px;
+    }
+
+    .prog-stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.4;
+    }
+
+    .prog-stat-value {
+      font-family: var(--font-heading);
+      font-size: 30px;
+      line-height: 1;
+    }
+
+    .prog-stat-sub {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.4;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-top: 6px;
+      align-self: flex-start;
+    }
+
+    .status-badge.great    { background: #43A047; color: var(--white); }
+    .status-badge.on-track { background: var(--yellow); color: var(--black); border: 1.5px solid var(--black); }
+    .status-badge.behind   { background: var(--red); color: var(--white); }
+
+    /* Smart notes card */
+    .notes-card {
+      margin: 0 16px;
+      background: var(--black);
+      border-radius: 18px;
+      padding: 20px;
+      color: var(--white);
+    }
+
+    .notes-heading {
+      font-family: var(--font-heading);
+      font-size: 22px;
+      color: var(--yellow);
+      margin-bottom: 14px;
+      letter-spacing: 0.03em;
+    }
+
+    .note-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .note-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .note-bullet {
+      width: 7px;
+      height: 7px;
+      background: var(--yellow);
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+
+    .note-text {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.5;
+      opacity: 0.88;
+    }
+
+  </style>
+</head>
+<body>
+
+
+  <!-- ============================================================
+       SCREEN 1: ONBOARDING
+       Shown only on first launch (no profile in localStorage).
+       Collects height, weight, age, and goal. Saves to localStorage.
+  ============================================================ -->
+  <div id="screen-onboarding" class="screen">
+
+    <!-- Yellow hero banner -->
+    <div class="ob-hero">
+      <h1>DAILY<br>FIT</h1>
+      <p>Let's build your profile to get started</p>
+    </div>
+
+    <!-- Form card -->
+    <div class="ob-form">
+
+      <!-- Height -->
+      <div class="form-group">
+        <span class="form-label">Height</span>
+        <div class="height-row">
+          <select id="ob-ft" aria-label="Feet">
+            <!-- Options injected by JS -->
+          </select>
+          <select id="ob-in" aria-label="Inches">
+            <!-- Options injected by JS -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Weight -->
+      <div class="form-group">
+        <span class="form-label">Weight (lbs)</span>
+        <input
+          type="number"
+          id="ob-weight"
+          placeholder="e.g. 185"
+          min="50"
+          max="500"
+          inputmode="decimal"
+        />
+      </div>
+
+      <!-- Age -->
+      <div class="form-group">
+        <span class="form-label">Age</span>
+        <input
+          type="number"
+          id="ob-age"
+          placeholder="e.g. 27"
+          min="13"
+          max="100"
+          inputmode="numeric"
+        />
+      </div>
+
+      <!-- Goal -->
+      <div class="form-group">
+        <span class="form-label">Goal</span>
+        <div class="goal-chips">
+          <button class="goal-chip selected" data-goal="cut">Cut</button>
+          <button class="goal-chip"          data-goal="lean-bulk">Lean Bulk</button>
+          <button class="goal-chip"          data-goal="maintain">Maintain</button>
+        </div>
+      </div>
+
+      <!-- Continue -->
+      <button class="btn-continue" id="btn-continue">CONTINUE</button>
+
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       SCREEN 2: HOME / DASHBOARD
+       Shows after onboarding. Calorie targets, macro bars, day
+       type chips, and the 4 daily tracker cards.
+  ============================================================ -->
+  <div id="screen-home" class="screen has-nav">
+
+    <!-- Header -->
+    <div class="dash-header">
+      <div class="overline">Today's Overview</div>
+      <h2 id="dash-goal-label">DAILYFIT</h2>
+      <div class="dash-date" id="dash-date"></div>
+    </div>
+
+    <!-- Calorie summary + macro bars -->
+    <div class="calorie-card">
+      <div class="card-overline">Calories</div>
+      <div class="cal-numbers">
+        <span class="cal-consumed" id="dash-cal-consumed">0</span>
+        <span class="cal-sep">/</span>
+        <span class="cal-target"  id="dash-cal-target">—</span>
+        <span class="cal-unit">kcal</span>
+      </div>
+
+      <!-- Calorie bar -->
+      <div class="pbar-wrap">
+        <div class="pbar-header">
+          <span>Calories</span>
+          <span id="cal-pct">0%</span>
+        </div>
+        <div class="pbar-bg">
+          <div class="pbar-fill" id="bar-cal" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Protein bar -->
+      <div class="pbar-wrap">
+        <div class="pbar-header">
+          <span>Protein</span>
+          <span id="protein-label">0 / —g</span>
+        </div>
+        <div class="pbar-bg">
+          <div class="pbar-fill protein" id="bar-protein" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day type chips -->
+    <div class="section-label">Day Type</div>
+    <div class="day-chips-scroll" id="day-chips">
+      <button class="day-chip" data-type="work-gym">Work + Gym</button>
+      <button class="day-chip" data-type="work-only">Work Only</button>
+      <button class="day-chip" data-type="gym-only">Gym Only</button>
+      <button class="day-chip" data-type="rest">Rest</button>
+      <button class="day-chip" data-type="recovery">Recovery</button>
+    </div>
+
+    <!-- Smart warning banners — filled dynamically by renderWarnings() -->
+    <div id="warnings-zone" class="warnings-zone"></div>
+
+    <!-- Tracker cards -->
+    <div class="section-label" style="margin-top:20px;">Trackers</div>
+    <div class="tracker-grid">
+
+      <!-- Water -->
+      <div class="tracker-card">
+        <div class="tc-icon">💧</div>
+        <div class="tc-label">Water</div>
+        <div class="tc-value" id="water-val">0</div>
+        <div class="tc-unit">glasses (8 oz)</div>
+        <div class="water-controls">
+          <button class="btn-round" id="water-minus" aria-label="Remove glass">−</button>
+          <button class="btn-round" id="water-plus"  aria-label="Add glass">+</button>
+        </div>
+      </div>
+
+      <!-- Steps -->
+      <div class="tracker-card">
+        <div class="tc-icon">👟</div>
+        <div class="tc-label">Steps</div>
+        <div class="tc-value" id="steps-val">0</div>
+        <div class="tc-unit">steps today</div>
+        <div class="steps-input-wrap">
+          <input
+            type="number"
+            id="steps-input"
+            placeholder="Enter steps"
+            min="0"
+            inputmode="numeric"
+          />
+        </div>
+      </div>
+
+      <!-- Energy score (1–5) -->
+      <div class="tracker-card">
+        <div class="tc-icon">⚡</div>
+        <div class="tc-label">Energy</div>
+        <div class="tc-value" id="energy-val">—</div>
+        <div class="tc-unit">out of 5</div>
+        <div class="energy-row" id="energy-row">
+          <button class="energy-btn" data-score="1">1</button>
+          <button class="energy-btn" data-score="2">2</button>
+          <button class="energy-btn" data-score="3">3</button>
+          <button class="energy-btn" data-score="4">4</button>
+          <button class="energy-btn" data-score="5">5</button>
+        </div>
+      </div>
+
+      <!-- Gym yes/no -->
+      <div class="tracker-card">
+        <div class="tc-icon">🏋️</div>
+        <div class="tc-label">Gym</div>
+        <div class="tc-value" id="gym-val">—</div>
+        <div class="tc-unit">session today</div>
+        <div class="gym-toggle">
+          <button class="gym-btn yes" id="gym-yes">YES</button>
+          <button class="gym-btn no"  id="gym-no">NO</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       SCREEN 3: DAILY SUMMARY / PROGRESS
+       Accessible via the Progress nav button. Shows recovery score,
+       stat cards with status badges, smart notes, and weekly streak.
+  ============================================================ -->
+  <div id="screen-progress" class="screen has-nav">
+
+    <!-- Header -->
+    <div class="prog-header">
+      <div class="overline">Daily Summary</div>
+      <h2>TODAY'S SCORE</h2>
+      <div class="prog-date" id="prog-date"></div>
+      <div class="streak-badge" id="streak-badge">
+        🔥 <span id="streak-count">0</span> day streak
+      </div>
+    </div>
+
+    <!-- Recovery score ring -->
+    <div class="score-ring-card">
+      <div class="score-ring-wrap">
+        <svg class="score-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <!-- Background track -->
+          <circle cx="60" cy="60" r="50"
+            fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="10"/>
+          <!-- Animated progress arc — stroke-dashoffset driven by JS -->
+          <circle cx="60" cy="60" r="50"
+            fill="none" stroke="#FCF153"
+            stroke-width="10" stroke-linecap="round"
+            stroke-dasharray="314.16" stroke-dashoffset="314.16"
+            id="score-ring-fill"
+            transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="score-ring-center">
+          <span class="score-number" id="score-number">0</span>
+          <span class="score-denom">/ 100</span>
+        </div>
+      </div>
+      <!-- Score component breakdown pills -->
+      <div class="score-breakdown" id="score-breakdown"></div>
+    </div>
+
+    <!-- Today's stat cards -->
+    <div class="section-label" style="margin-top:22px;">Today's Stats</div>
+    <div class="prog-stat-grid">
+
+      <div class="prog-stat-card">
+        <div class="prog-stat-icon">🔥</div>
+        <div class="prog-stat-label">Calories</div>
+        <div class="prog-stat-value" id="prog-cal-val">0</div>
+        <div class="prog-stat-sub"  id="prog-cal-sub">of — target</div>
+        <span class="status-badge"  id="prog-cal-badge">—</span>
+      </div>
+
+      <div class="prog-stat-card">
+        <div class="prog-stat-icon">🥩</div>
+        <div class="prog-stat-label">Protein</div>
+        <div class="prog-stat-value" id="prog-prot-val">0g</div>
+        <div class="prog-stat-sub"   id="prog-prot-sub">of — target</div>
+        <span class="status-badge"   id="prog-prot-badge">—</span>
+      </div>
+
+      <div class="prog-stat-card">
+        <div class="prog-stat-icon">💧</div>
+        <div class="prog-stat-label">Water</div>
+        <div class="prog-stat-value" id="prog-water-val">0oz</div>
+        <div class="prog-stat-sub">target: 64oz</div>
+        <span class="status-badge"  id="prog-water-badge">—</span>
+      </div>
+
+      <div class="prog-stat-card">
+        <div class="prog-stat-icon">👟</div>
+        <div class="prog-stat-label">Steps</div>
+        <div class="prog-stat-value" id="prog-steps-val">0</div>
+        <div class="prog-stat-sub">target: 7,000</div>
+        <span class="status-badge"  id="prog-steps-badge">—</span>
+      </div>
+
+    </div>
+
+    <!-- Smart notes for tomorrow -->
+    <div class="section-label" style="margin-top:22px;">Tips for Tomorrow</div>
+    <div class="notes-card">
+      <div class="notes-heading">SMART NOTES</div>
+      <div id="smart-notes-list"></div>
+    </div>
+
+  </div>
+
+
+  <!-- ============================================================
+       SCREEN 4: PROFILE
+       Avatar, stats row, settings list, weight trend chart.
+  ============================================================ -->
+  <div id="screen-profile" class="screen has-nav">
+
+    <!-- Header -->
+    <div class="prof-header">
+      <div class="prof-avatar-row">
+        <div class="prof-avatar" id="prof-avatar">DF</div>
+        <div>
+          <div class="prof-name" id="prof-name">MY PROFILE</div>
+          <span class="prof-goal-tag" id="prof-goal-tag">CUTTING</span>
+        </div>
+      </div>
+      <div class="prof-stats-row">
+        <div class="prof-stat">
+          <div class="prof-stat-val" id="prof-streak">0</div>
+          <div class="prof-stat-lbl">Streak</div>
+        </div>
+        <div class="prof-stat">
+          <div class="prof-stat-val" id="prof-meals">0</div>
+          <div class="prof-stat-lbl">Meals</div>
+        </div>
+        <div class="prof-stat">
+          <div class="prof-stat-val" id="prof-days">0</div>
+          <div class="prof-stat-lbl">Days Active</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings list -->
+    <div class="section-label" style="margin-top:22px;">Settings</div>
+    <div class="settings-list">
+
+      <button class="settings-row" id="settings-daily-goals">
+        <div class="settings-row-inner">
+          <div class="settings-icon">🎯</div>
+          <div>
+            <div class="settings-lbl">Daily Goals</div>
+            <div class="settings-val" id="settings-goals-val">Auto-calculated</div>
+          </div>
+        </div>
+        <span class="settings-chevron">›</span>
+      </button>
+
+      <button class="settings-row" id="settings-body-stats">
+        <div class="settings-row-inner">
+          <div class="settings-icon">⚖️</div>
+          <div>
+            <div class="settings-lbl">Body Stats</div>
+            <div class="settings-val" id="settings-weight-val">Log your weight below</div>
+          </div>
+        </div>
+        <span class="settings-chevron">›</span>
+      </button>
+
+      <div class="settings-row" style="cursor:default; pointer-events:none;">
+        <div class="settings-row-inner">
+          <div class="settings-icon">📏</div>
+          <div>
+            <div class="settings-lbl">Units</div>
+            <div class="settings-val">Imperial — lbs, ft / in</div>
+          </div>
+        </div>
+        <span class="settings-chevron" style="opacity:0;">›</span>
+      </div>
+
+      <button class="settings-row" id="settings-reset-today">
+        <div class="settings-row-inner">
+          <div class="settings-icon">🔄</div>
+          <div>
+            <div class="settings-lbl">Reset Today</div>
+            <div class="settings-val">Clear today's log</div>
+          </div>
+        </div>
+        <span class="settings-chevron">›</span>
+      </button>
+
+      <button class="settings-row danger" id="settings-reset-all">
+        <div class="settings-row-inner">
+          <div class="settings-icon">🗑️</div>
+          <div>
+            <div class="settings-lbl">Reset All Data</div>
+            <div class="settings-val">Clears everything permanently</div>
+          </div>
+        </div>
+        <span class="settings-chevron">›</span>
+      </button>
+
+    </div>
+
+    <!-- Weight trend -->
+    <div class="section-label" style="margin-top:22px;" id="weight-section-label">Weight Log</div>
+    <div class="weight-section" id="weight-section">
+      <div class="weight-input-row">
+        <input
+          type="number"
+          id="weight-log-input"
+          placeholder="Enter weight (lbs)"
+          min="50" max="500"
+          step="0.1"
+          inputmode="decimal"
+        />
+        <button class="btn-log-weight" id="btn-log-weight">LOG</button>
+      </div>
+      <div class="weight-chart" id="weight-chart">
+        <div class="weight-chart-title">Last 7 Days</div>
+        <div class="weight-chart-bars" id="weight-chart-bars"></div>
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- ============================================================
+       DAILY GOALS MODAL
+       Slide-up modal for overriding auto-calculated targets.
+       Leave fields blank to revert to calculated values.
+  ============================================================ -->
+  <div id="goals-modal-overlay" class="modal-overlay hidden">
+    <div class="meal-modal" role="dialog" aria-modal="true" aria-label="Edit daily goals">
+
+      <div class="modal-handle"></div>
+
+      <div class="modal-header">
+        <h3>DAILY GOALS</h3>
+        <button class="btn-modal-close" id="goals-modal-close" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-section-label">Override auto-calculated targets</div>
+
+      <div class="modal-field-full" style="margin-bottom:12px;">
+        <label for="goals-cal-input">Daily Calories (kcal)</label>
+        <input
+          type="number"
+          id="goals-cal-input"
+          placeholder="Leave blank for auto"
+          min="500"
+          inputmode="decimal"
+        />
+      </div>
+
+      <div class="modal-field-full" style="margin-bottom:10px;">
+        <label for="goals-prot-input">Daily Protein (g)</label>
+        <input
+          type="number"
+          id="goals-prot-input"
+          placeholder="Leave blank for auto"
+          min="10"
+          inputmode="decimal"
+        />
+      </div>
+
+      <p style="font-size:12px;opacity:0.45;line-height:1.5;margin-bottom:20px;">
+        Leave either field blank to keep using the target calculated from your profile.
+      </p>
+
+      <button class="btn-save-meal" id="btn-save-goals" style="background:var(--black);">SAVE GOALS</button>
+
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       MEAL LOGGER MODAL
+       Triggered by the + nav button. Slides up from the bottom.
+       Saves meals to todayData.meals[] and recomputes cal/protein totals.
+  ============================================================ -->
+  <div id="meal-modal-overlay" class="modal-overlay hidden">
+    <div class="meal-modal" role="dialog" aria-modal="true" aria-label="Log a meal">
+
+      <div class="modal-handle"></div>
+
+      <!-- Header -->
+      <div class="modal-header">
+        <h3>LOG A MEAL</h3>
+        <button class="btn-modal-close" id="modal-close" aria-label="Close">✕</button>
+      </div>
+
+      <!-- Quick-add presets -->
+      <div class="modal-section-label">Quick Add</div>
+      <div class="preset-grid">
+        <button class="preset-btn" data-name="Chicken breast" data-cal="165" data-prot="31">
+          <span class="preset-name">Chicken breast</span>
+          <span class="preset-stats">165 cal · 31g protein</span>
+        </button>
+        <button class="preset-btn" data-name="Protein shake" data-cal="180" data-prot="35">
+          <span class="preset-name">Protein shake</span>
+          <span class="preset-stats">180 cal · 35g protein</span>
+        </button>
+        <button class="preset-btn" data-name="Rice bowl" data-cal="420" data-prot="12">
+          <span class="preset-name">Rice bowl</span>
+          <span class="preset-stats">420 cal · 12g protein</span>
+        </button>
+        <button class="preset-btn" data-name="Eggs x3" data-cal="210" data-prot="18">
+          <span class="preset-name">Eggs x3</span>
+          <span class="preset-stats">210 cal · 18g protein</span>
+        </button>
+        <button class="preset-btn" data-name="Greek yogurt" data-cal="100" data-prot="17">
+          <span class="preset-name">Greek yogurt</span>
+          <span class="preset-stats">100 cal · 17g protein</span>
+        </button>
+        <button class="preset-btn" data-name="Tuna can" data-cal="120" data-prot="25">
+          <span class="preset-name">Tuna can</span>
+          <span class="preset-stats">120 cal · 25g protein</span>
+        </button>
+      </div>
+
+      <!-- Manual entry -->
+      <div class="modal-section-label">Or enter manually</div>
+
+      <div class="modal-field-full">
+        <label for="meal-name">Food name</label>
+        <input
+          type="text"
+          id="meal-name"
+          placeholder="e.g. Chicken rice bowl"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="modal-row">
+        <div class="modal-field">
+          <label for="meal-cal">Calories</label>
+          <input
+            type="number"
+            id="meal-cal"
+            placeholder="0"
+            min="0"
+            inputmode="decimal"
+          />
+        </div>
+        <div class="modal-field">
+          <label for="meal-prot">Protein (g)</label>
+          <input
+            type="number"
+            id="meal-prot"
+            placeholder="0"
+            min="0"
+            inputmode="decimal"
+          />
+        </div>
+      </div>
+
+      <!-- Save -->
+      <button class="btn-save-meal" id="btn-save-meal">SAVE MEAL</button>
+
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       BOTTOM NAVIGATION
+       5 items: Home | Log | + (centre) | Progress | Profile
+       Hidden during onboarding; visible after profile is saved.
+  ============================================================ -->
+  <nav id="bottom-nav" class="hidden">
+
+    <button class="nav-item active" data-nav="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      <span>Home</span>
+    </button>
+
+    <button class="nav-item" data-nav="log">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+      <span>Log</span>
+    </button>
+
+    <!-- Centre action button -->
+    <button class="nav-plus" id="btn-nav-plus" aria-label="Quick add">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+    </button>
+
+    <button class="nav-item" data-nav="progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="20" x2="18" y2="10"/>
+        <line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6"  y1="20" x2="6"  y2="14"/>
+      </svg>
+      <span>Progress</span>
+    </button>
+
+    <button class="nav-item" data-nav="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <span>Profile</span>
+    </button>
+
+  </nav>
+
+
+  <script>
+
+    /* ============================================================
+       STORAGE HELPERS
+       All keys use the "df_" namespace.
+       Daily data is keyed by date so it resets automatically.
+    ============================================================ */
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    const STORAGE = {
+      profileKey: 'df_profile',
+      todayKey:   'df_today_' + todayKey(),
+    };
+
+    function saveProfile(data) {
+      localStorage.setItem(STORAGE.profileKey, JSON.stringify(data));
+    }
+
+    function loadProfile() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE.profileKey));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveTodayData(data) {
+      localStorage.setItem(STORAGE.todayKey, JSON.stringify(data));
+    }
+
+    function loadTodayData() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE.todayKey)) || defaultToday();
+      } catch (e) {
+        return defaultToday();
+      }
+    }
+
+    function defaultToday() {
+      return {
+        dayType:          'work-gym',
+        water:            0,
+        steps:            0,
+        energy:           null,  /* null = not set, 1–5 when set */
+        gym:              null,  /* null = not set, true = yes, false = no */
+        calConsumed:      0,
+        proteinConsumed:  0,
+        meals:             [],  /* array of { id, name, cal, prot, time } */
+        dismissedWarnings: [], /* warning IDs dismissed today */
+      };
+    }
+
+
+    /* ============================================================
+       CALORIE & PROTEIN TARGETS
+       Formula: Mifflin-St Jeor BMR (gender-neutral +5 constant)
+       multiplied by 1.55 moderate activity = TDEE.
+       Goal adjustments: cut −500, lean-bulk +250, maintain ±0.
+       Protein: 1 g/lb for cut & lean-bulk, 0.8 g/lb for maintain.
+    ============================================================ */
+
+    function calcCalorieTarget(profile) {
+      if (profile.customCalTarget) return profile.customCalTarget; /* manual override */
+      const weightKg  = profile.weightLbs / 2.205;
+      const heightCm  = (profile.heightFt * 12 + profile.heightIn) * 2.54;
+      const bmr       = (10 * weightKg) + (6.25 * heightCm) - (5 * profile.age) + 5;
+      const tdee      = bmr * 1.55;
+
+      const delta = { cut: -500, 'lean-bulk': 250, maintain: 0 };
+      return Math.round(tdee + (delta[profile.goal] || 0));
+    }
+
+    function calcProteinTarget(profile) {
+      if (profile.customProtTarget) return profile.customProtTarget; /* manual override */
+      const factor = profile.goal === 'maintain' ? 0.8 : 1.0;
+      return Math.round(profile.weightLbs * factor);
+    }
+
+
+    /* ============================================================
+       SCREEN ROUTER
+       Toggles which .screen is .active and manages nav state.
+    ============================================================ */
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+
+      const target = document.getElementById('screen-' + id);
+      if (target) target.classList.add('active');
+
+      const nav = document.getElementById('bottom-nav');
+      if (id === 'onboarding') {
+        nav.classList.add('hidden');
+      } else {
+        nav.classList.remove('hidden');
+      }
+
+      // Highlight the matching nav button
+      document.querySelectorAll('.nav-item[data-nav]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nav === id);
+      });
+    }
+
+
+    /* ============================================================
+       ONBOARDING — init, validation, save
+    ============================================================ */
+
+    (function initOnboarding() {
+
+      /* Build ft select: 4 ft – 7 ft */
+      const ftEl = document.getElementById('ob-ft');
+      for (let f = 4; f <= 7; f++) {
+        const o = document.createElement('option');
+        o.value = f;
+        o.textContent = `${f} ft`;
+        if (f === 5) o.selected = true;
+        ftEl.appendChild(o);
+      }
+
+      /* Build in select: 0 in – 11 in */
+      const inEl = document.getElementById('ob-in');
+      for (let i = 0; i <= 11; i++) {
+        const o = document.createElement('option');
+        o.value = i;
+        o.textContent = `${i} in`;
+        if (i === 10) o.selected = true;
+        inEl.appendChild(o);
+      }
+
+      /* Goal chip selection */
+      let selectedGoal = 'cut';
+      document.querySelectorAll('.goal-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.goal-chip').forEach(c => c.classList.remove('selected'));
+          chip.classList.add('selected');
+          selectedGoal = chip.dataset.goal;
+        });
+      });
+
+      /* Continue — validate → save → route to home */
+      document.getElementById('btn-continue').addEventListener('click', () => {
+        const weight = parseFloat(document.getElementById('ob-weight').value);
+        const age    = parseInt(document.getElementById('ob-age').value, 10);
+        const ft     = parseInt(ftEl.value, 10);
+        const inches = parseInt(inEl.value, 10);
+
+        if (!weight || weight < 50 || weight > 500) {
+          alert('Please enter a valid weight between 50 and 500 lbs.');
+          return;
+        }
+        if (!age || age < 13 || age > 100) {
+          alert('Please enter a valid age between 13 and 100.');
+          return;
+        }
+
+        const profile = {
+          heightFt:  ft,
+          heightIn:  inches,
+          weightLbs: weight,
+          age:       age,
+          goal:      selectedGoal,
+        };
+
+        saveProfile(profile);
+
+        /* Verify localStorage write succeeded before proceeding */
+        if (!loadProfile()) {
+          alert('Could not save your profile — localStorage may be disabled in this browser.');
+          return;
+        }
+
+        /* Show a 1-second confirmation toast before routing to dashboard */
+        const toast = document.createElement('div');
+        toast.className = 'ob-confirm-toast';
+        toast.textContent = '✓ Targets calculated!';
+        document.body.appendChild(toast);
+        setTimeout(() => {
+          toast.remove();
+          showScreen('home');
+          renderDashboard();
+        }, 1000);
+      });
+
+    })();
+
+
+    /* ============================================================
+       DASHBOARD — render and tracker interactions
+    ============================================================ */
+
+    let todayData = loadTodayData();
+
+    function renderDashboard() {
+      const profile = loadProfile();
+      if (!profile) return;
+
+      /* Date line */
+      const now       = new Date();
+      const dayNames  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      const monNames  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      document.getElementById('dash-date').textContent =
+        `${dayNames[now.getDay()]}, ${monNames[now.getMonth()]} ${now.getDate()}`;
+
+      /* Goal label in header */
+      const goalMap = { cut: 'CUTTING', 'lean-bulk': 'LEAN BULKING', maintain: 'MAINTAINING' };
+      document.getElementById('dash-goal-label').textContent = goalMap[profile.goal] || 'DAILYFIT';
+
+      /* Calorie numbers */
+      const calTarget  = calcCalorieTarget(profile);
+      const protTarget = calcProteinTarget(profile);
+      const calHad     = todayData.calConsumed || 0;
+      const protHad    = todayData.proteinConsumed || 0;
+
+      document.getElementById('dash-cal-consumed').textContent = calHad;
+      document.getElementById('dash-cal-target').textContent   = calTarget;
+
+      const calPct  = Math.min(100, Math.round((calHad  / calTarget)  * 100));
+      const protPct = Math.min(100, Math.round((protHad / protTarget) * 100));
+
+      document.getElementById('cal-pct').textContent      = `${calPct}%`;
+      document.getElementById('bar-cal').style.width      = `${calPct}%`;
+      document.getElementById('protein-label').textContent = `${protHad} / ${protTarget}g`;
+      document.getElementById('bar-protein').style.width  = `${protPct}%`;
+
+      /* Day type chips */
+      document.querySelectorAll('#day-chips .day-chip').forEach(chip => {
+        chip.classList.toggle('selected', chip.dataset.type === todayData.dayType);
+      });
+
+      /* Water */
+      document.getElementById('water-val').textContent = todayData.water;
+
+      /* Steps */
+      document.getElementById('steps-val').textContent  = Number(todayData.steps).toLocaleString();
+      document.getElementById('steps-input').value      = todayData.steps || '';
+
+      /* Energy */
+      document.getElementById('energy-val').textContent = todayData.energy !== null ? todayData.energy : '—';
+      document.querySelectorAll('.energy-btn').forEach(btn => {
+        btn.classList.toggle('selected', Number(btn.dataset.score) === todayData.energy);
+      });
+
+      /* Gym */
+      document.getElementById('gym-val').textContent =
+        todayData.gym === true ? 'YES' : todayData.gym === false ? 'NO' : '—';
+      document.getElementById('gym-yes').classList.toggle('selected', todayData.gym === true);
+      document.getElementById('gym-no').classList.toggle('selected',  todayData.gym === false);
+
+      /* Re-evaluate and render smart warning banners */
+      renderWarnings();
+    }
+
+
+    /* ---- Tracker interactions ---- */
+
+    /* Water + and - buttons */
+    document.getElementById('water-plus').addEventListener('click', () => {
+      todayData.water = Math.min(20, todayData.water + 1);
+      saveTodayData(todayData);
+      renderDashboard();
+    });
+
+    document.getElementById('water-minus').addEventListener('click', () => {
+      todayData.water = Math.max(0, todayData.water - 1);
+      saveTodayData(todayData);
+      renderDashboard();
+    });
+
+    /* Steps input — save on blur or Enter */
+    document.getElementById('steps-input').addEventListener('change', e => {
+      const val = parseInt(e.target.value, 10);
+      todayData.steps = isNaN(val) ? 0 : Math.max(0, val);
+      saveTodayData(todayData);
+      renderDashboard();
+    });
+
+    /* Energy score — tap to select, tap again to deselect */
+    document.querySelectorAll('.energy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const score = Number(btn.dataset.score);
+        todayData.energy = todayData.energy === score ? null : score;
+        saveTodayData(todayData);
+        renderDashboard();
+      });
+    });
+
+    /* Gym yes/no — tap to set, tap same to clear */
+    document.getElementById('gym-yes').addEventListener('click', () => {
+      todayData.gym = todayData.gym === true ? null : true;
+      saveTodayData(todayData);
+      renderDashboard();
+    });
+
+    document.getElementById('gym-no').addEventListener('click', () => {
+      todayData.gym = todayData.gym === false ? null : false;
+      saveTodayData(todayData);
+      renderDashboard();
+    });
+
+    /* Day type chips */
+    document.querySelectorAll('#day-chips .day-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        todayData.dayType = chip.dataset.type;
+        saveTodayData(todayData);
+        renderDashboard();
+      });
+    });
+
+
+    /* ============================================================
+       MEAL LOGGER MODAL
+       Opens on + button tap. Presets auto-fill the form.
+       Save pushes a meal object to todayData.meals[], recomputes
+       calConsumed and proteinConsumed from the array sum, saves to
+       localStorage, and immediately re-renders the dashboard bars.
+    ============================================================ */
+
+    const mealOverlay = document.getElementById('meal-modal-overlay');
+
+    /* Open — remove hidden, then rAF to trigger CSS transitions */
+    function openMealModal() {
+      mealOverlay.classList.remove('hidden');
+      requestAnimationFrame(() => mealOverlay.classList.add('open'));
+      /* Clear form fields */
+      document.getElementById('meal-name').value = '';
+      document.getElementById('meal-cal').value  = '';
+      document.getElementById('meal-prot').value = '';
+    }
+
+    /* Close — remove .open, wait for transition, then hide */
+    function closeMealModal() {
+      mealOverlay.classList.remove('open');
+      mealOverlay.addEventListener('transitionend', () => {
+        mealOverlay.classList.add('hidden');
+      }, { once: true });
+    }
+
+    /* X button */
+    document.getElementById('modal-close').addEventListener('click', closeMealModal);
+
+    /* Tap the backdrop (outside the sheet) to close */
+    mealOverlay.addEventListener('click', e => {
+      if (e.target === mealOverlay) closeMealModal();
+    });
+
+    /* Quick-add preset buttons — auto-fill the form fields */
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('meal-name').value = btn.dataset.name;
+        document.getElementById('meal-cal').value  = btn.dataset.cal;
+        document.getElementById('meal-prot').value = btn.dataset.prot;
+      });
+    });
+
+    /* Save meal */
+    document.getElementById('btn-save-meal').addEventListener('click', () => {
+      const name = document.getElementById('meal-name').value.trim();
+      const cal  = parseFloat(document.getElementById('meal-cal').value);
+      const prot = parseFloat(document.getElementById('meal-prot').value);
+
+      if (!name) {
+        alert('Please enter a food name.');
+        return;
+      }
+      if (isNaN(cal) || cal < 0) {
+        alert('Please enter a valid calorie amount.');
+        return;
+      }
+
+      /* Guard: ensure meals array exists (handles data from before this phase) */
+      if (!Array.isArray(todayData.meals)) todayData.meals = [];
+
+      /* Push new meal entry */
+      todayData.meals.push({
+        id:   Date.now(),
+        name: name,
+        cal:  Math.round(cal),
+        prot: isNaN(prot) ? 0 : Math.round(prot),
+        time: new Date().toISOString(),
+      });
+
+      /* Recompute totals from the full meals array */
+      todayData.calConsumed     = todayData.meals.reduce((sum, m) => sum + m.cal,  0);
+      todayData.proteinConsumed = todayData.meals.reduce((sum, m) => sum + m.prot, 0);
+
+      saveTodayData(todayData);
+
+      /* Verify localStorage write succeeded */
+      const check = loadTodayData();
+      if (!check || check.meals.length !== todayData.meals.length) {
+        alert('Meal could not be saved — localStorage may be disabled.');
+        return;
+      }
+
+      closeMealModal();
+      renderDashboard();
+    });
+
+
+    /* ---- Nav button wiring ---- */
+
+    /* + centre button opens the meal logger */
+    document.getElementById('btn-nav-plus').addEventListener('click', openMealModal);
+
+    document.querySelectorAll('.nav-item[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.nav;
+        if (target === 'home') {
+          showScreen('home');
+          renderDashboard();
+        }
+        if (target === 'progress') {
+          showScreen('progress');
+          renderProgressScreen();
+        }
+        if (target === 'profile') {
+          showScreen('profile');
+          renderProfileScreen();
+        }
+        /* Log screen — Phase 5 */
+      });
+    });
+
+
+    /* ============================================================
+       SMART WARNING BANNERS
+       Evaluates 4 conditions against current time and todayData.
+       Dismissed banner IDs are stored in todayData.dismissedWarnings[].
+       Called at the end of renderDashboard() so banners stay in sync
+       whenever any tracker value changes.
+    ============================================================ */
+
+    function renderWarnings() {
+      const profile = loadProfile();
+      if (!profile) return;
+
+      const zone       = document.getElementById('warnings-zone');
+      zone.innerHTML   = '';
+
+      const calTarget  = calcCalorieTarget(profile);
+      const protTarget = calcProteinTarget(profile);
+      const calHad     = todayData.calConsumed    || 0;
+      const protHad    = todayData.proteinConsumed || 0;
+      const waterOz    = (todayData.water || 0) * 8;
+      const hour       = new Date().getHours();
+      const dismissed  = todayData.dismissedWarnings || [];
+
+      const candidates = [];
+
+      /* 1. Protein Rescue — after 3pm, below 60% of protein target */
+      if (hour >= 15 && protTarget > 0 && (protHad / protTarget) < 0.6
+          && !dismissed.includes('protein')) {
+        const gap = protTarget - protHad;
+        candidates.push({
+          id:    'protein',
+          color: 'red',
+          icon:  '🥩',
+          msg:   `You're ${gap}g behind on protein — add a high-protein meal before end of day`,
+        });
+      }
+
+      /* 2. Low Calorie Warning — after 5pm, below 40% of calorie target */
+      if (hour >= 17 && calTarget > 0 && (calHad / calTarget) < 0.4
+          && !dismissed.includes('calorie')) {
+        candidates.push({
+          id:    'calorie',
+          color: 'yellow',
+          icon:  '⚡',
+          msg:   `Only ${calHad} calories logged — make sure you're eating enough to fuel your goal`,
+        });
+      }
+
+      /* 3. Hydration Warning — after 2pm, below 40oz water */
+      if (hour >= 14 && waterOz < 40 && !dismissed.includes('hydration')) {
+        candidates.push({
+          id:    'hydration',
+          color: 'blue',
+          icon:  '💧',
+          msg:   `Only ${waterOz}oz water logged — drink up`,
+        });
+      }
+
+      /* 4. Great Day Banner — calories within 10% of target AND protein above 90% */
+      const calRatio  = calTarget  > 0 ? calHad  / calTarget  : 0;
+      const protRatio = protTarget > 0 ? protHad / protTarget : 0;
+      if (calRatio >= 0.9 && calRatio <= 1.1 && protRatio >= 0.9
+          && !dismissed.includes('great')) {
+        candidates.push({
+          id:    'great',
+          color: 'green',
+          icon:  '✅',
+          msg:   'Solid day — calories and protein both on track',
+        });
+      }
+
+      /* Build and inject banner elements */
+      candidates.forEach(w => {
+        const banner = document.createElement('div');
+        banner.className = `warning-banner ${w.color}`;
+        banner.innerHTML =
+          `<span class="warning-icon">${w.icon}</span>` +
+          `<span class="warning-msg">${w.msg}</span>` +
+          `<button class="warning-dismiss" data-id="${w.id}" aria-label="Dismiss warning">✕</button>`;
+
+        banner.querySelector('.warning-dismiss').addEventListener('click', () => {
+          if (!Array.isArray(todayData.dismissedWarnings)) todayData.dismissedWarnings = [];
+          todayData.dismissedWarnings.push(w.id);
+          saveTodayData(todayData);
+          banner.remove();
+        });
+
+        zone.appendChild(banner);
+      });
+    }
+
+
+    /* ============================================================
+       DAILY SUMMARY / PROGRESS SCREEN
+       Recovery score out of 100, stat cards, smart notes, streak.
+    ============================================================ */
+
+    /* Helper: format a Date object to the df_today_ key format */
+    function dateToKey(date) {
+      return `${date.getFullYear()}-` +
+             `${String(date.getMonth() + 1).padStart(2, '0')}-` +
+             `${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    /* Weekly streak — counts consecutive days ending today with >= 1 meal logged */
+    function calcStreak() {
+      let streak = 0;
+      const now = new Date();
+      for (let offset = 0; offset <= 365; offset++) {
+        const d   = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+        const key = 'df_today_' + dateToKey(d);
+        let data  = null;
+        try { data = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+
+        if (data && Array.isArray(data.meals) && data.meals.length > 0) {
+          streak++;
+        } else {
+          if (offset === 0) continue; /* today has no meals yet — still check yesterday */
+          break;
+        }
+      }
+      return streak;
+    }
+
+    /* Recovery score breakdown — returns { score: number, breakdown: array } */
+    function calcRecoveryScore(profile) {
+      const calTarget  = calcCalorieTarget(profile);
+      const protTarget = calcProteinTarget(profile);
+      const calHad     = todayData.calConsumed    || 0;
+      const protHad    = todayData.proteinConsumed || 0;
+      const waterOz    = (todayData.water || 0) * 8;
+
+      let score = 0;
+      const breakdown = [];
+
+      /* Calories within 15% of target: 30 pts */
+      const calOk = calHad >= calTarget * 0.85 && calHad <= calTarget * 1.15;
+      if (calOk) score += 30;
+      breakdown.push({ label: 'Calories', pts: 30, earned: calOk });
+
+      /* Protein above 85% of target: 30 pts */
+      const protOk = protTarget > 0 && (protHad / protTarget) >= 0.85;
+      if (protOk) score += 30;
+      breakdown.push({ label: 'Protein', pts: 30, earned: protOk });
+
+      /* Water above 60oz (7.5 glasses): 20 pts */
+      const waterOk = waterOz >= 60;
+      if (waterOk) score += 20;
+      breakdown.push({ label: 'Hydration', pts: 20, earned: waterOk });
+
+      /* Gym session logged: 10 pts */
+      const gymOk = todayData.gym === true;
+      if (gymOk) score += 10;
+      breakdown.push({ label: 'Gym', pts: 10, earned: gymOk });
+
+      /* Steps above 7000: 10 pts */
+      const stepsOk = (todayData.steps || 0) >= 7000;
+      if (stepsOk) score += 10;
+      breakdown.push({ label: 'Steps', pts: 10, earned: stepsOk });
+
+      return { score, breakdown };
+    }
+
+    /* Returns a status badge config based on percentage achieved */
+    function getStatusBadge(pct) {
+      if (pct >= 1.0)  return { cls: 'great',    text: 'Great' };
+      if (pct >= 0.85) return { cls: 'on-track', text: 'On Track' };
+      return                  { cls: 'behind',   text: 'Behind' };
+    }
+
+    /* Auto-generate 3 smart notes for tomorrow based on today's data */
+    function generateSmartNotes(profile, calTarget, protTarget) {
+      const out     = [];
+      const calHad  = todayData.calConsumed    || 0;
+      const protHad = todayData.proteinConsumed || 0;
+      const waterOz = (todayData.water || 0) * 8;
+      const calPct  = calTarget  > 0 ? calHad  / calTarget  : 0;
+      const protPct = protTarget > 0 ? protHad / protTarget : 0;
+
+      const add = msg => { if (out.length < 3) out.push(msg); };
+
+      /* Protein note — always first, most impactful for goals */
+      if (protPct < 0.7) {
+        add(`${Math.round(protTarget - protHad)}g protein gap today — aim for a high-protein breakfast tomorrow to front-load it`);
+      } else if (protPct >= 0.9) {
+        add('Protein was on point today — replicate the same eating pattern tomorrow');
+      } else {
+        add(`Protein at ${Math.round(protPct * 100)}% of goal — add a Greek yogurt or shake tomorrow to close the gap`);
+      }
+
+      /* Calorie note */
+      if (calPct < 0.8) {
+        add(`Calories were ${Math.round(calTarget - calHad)} short today — don't under-eat on your ${profile.goal === 'lean-bulk' ? 'bulk' : 'goal'}`);
+      } else if (calPct > 1.15) {
+        add(`You exceeded your calorie goal by ${Math.round(calHad - calTarget)} kcal — stay mindful of portions tomorrow`);
+      } else {
+        add('Calories on target — solid fueling day');
+      }
+
+      /* Hydration note */
+      if (waterOz < 40) {
+        add(`Only ${waterOz}oz water today — try a glass with every meal tomorrow`);
+      } else if (waterOz < 64) {
+        add(`${waterOz}oz water logged — aim for 64oz tomorrow to stay fully hydrated`);
+      } else {
+        add('Hydration was great today — aim to match it tomorrow');
+      }
+
+      /* Steps filler (used if first 3 slots not already filled) */
+      const steps = todayData.steps || 0;
+      if (steps < 5000)        add('Low step count today — even a 15-minute walk tomorrow helps with recovery');
+      else if (steps >= 10000) add(`${steps.toLocaleString()} steps today — excellent movement, keep it going`);
+      else                     add(`${steps.toLocaleString()} steps today — building the daily movement habit`);
+
+      return out.slice(0, 3);
+    }
+
+    /* Main render function for the progress screen */
+    function renderProgressScreen() {
+      const profile = loadProfile();
+      if (!profile) return;
+
+      const calTarget  = calcCalorieTarget(profile);
+      const protTarget = calcProteinTarget(profile);
+      const calHad     = todayData.calConsumed    || 0;
+      const protHad    = todayData.proteinConsumed || 0;
+      const waterOz    = (todayData.water || 0) * 8;
+      const steps      = todayData.steps || 0;
+
+      /* Date */
+      const now      = new Date();
+      const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      const monNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      document.getElementById('prog-date').textContent =
+        `${dayNames[now.getDay()]}, ${monNames[now.getMonth()]} ${now.getDate()}`;
+
+      /* Streak */
+      const streak = calcStreak();
+      const streakEl = document.getElementById('streak-badge');
+      document.getElementById('streak-count').textContent = streak;
+      streakEl.style.display = streak > 0 ? 'inline-flex' : 'none';
+
+      /* Recovery score */
+      const { score, breakdown } = calcRecoveryScore(profile);
+      document.getElementById('score-number').textContent = score;
+
+      /* Animate the SVG ring */
+      const ring         = document.getElementById('score-ring-fill');
+      const circumference = 314.16;
+      ring.style.transition        = 'none';
+      ring.style.strokeDashoffset  = circumference;
+      /* Ring colour: green ≥80, yellow ≥50, red <50 */
+      ring.style.stroke = score >= 80 ? '#43A047' : score >= 50 ? '#FCF153' : '#FC0000';
+      requestAnimationFrame(() => {
+        ring.style.transition       = 'stroke-dashoffset 0.9s cubic-bezier(0.4, 0, 0.2, 1)';
+        ring.style.strokeDashoffset = circumference * (1 - score / 100);
+      });
+
+      /* Score breakdown pills */
+      const pillsEl = document.getElementById('score-breakdown');
+      pillsEl.innerHTML = '';
+      breakdown.forEach(item => {
+        const pill = document.createElement('span');
+        pill.className   = `score-pill ${item.earned ? 'earned' : 'missed'}`;
+        pill.textContent = `${item.label} +${item.pts}`;
+        pillsEl.appendChild(pill);
+      });
+
+      /* Stat cards */
+      const calPct   = calTarget  > 0 ? calHad  / calTarget  : 0;
+      const protPct  = protTarget > 0 ? protHad / protTarget : 0;
+      const waterPct = waterOz / 64;
+      const stepsPct = steps   / 7000;
+
+      function setCard(valId, subId, badgeId, value, sub, pct) {
+        document.getElementById(valId).textContent   = value;
+        if (subId) document.getElementById(subId).textContent = sub;
+        const b = getStatusBadge(pct);
+        const badgeEl = document.getElementById(badgeId);
+        badgeEl.textContent = b.text;
+        badgeEl.className   = `status-badge ${b.cls}`;
+      }
+
+      setCard('prog-cal-val',   'prog-cal-sub',   'prog-cal-badge',
+              calHad,           `of ${calTarget} kcal target`,  calPct);
+      setCard('prog-prot-val',  'prog-prot-sub',  'prog-prot-badge',
+              `${protHad}g`,    `of ${protTarget}g target`,     protPct);
+      setCard('prog-water-val', null,             'prog-water-badge',
+              `${waterOz}oz`,   null,                           waterPct);
+      setCard('prog-steps-val', null,             'prog-steps-badge',
+              steps.toLocaleString(), null,                     stepsPct);
+
+      /* Smart notes */
+      const notes     = generateSmartNotes(profile, calTarget, protTarget);
+      const notesEl   = document.getElementById('smart-notes-list');
+      notesEl.innerHTML = '';
+      notes.forEach(note => {
+        const item = document.createElement('div');
+        item.className = 'note-item';
+        item.innerHTML =
+          `<div class="note-bullet"></div>` +
+          `<span class="note-text">${note}</span>`;
+        notesEl.appendChild(item);
+      });
+
+      /* localStorage verify — confirm todayData still round-trips correctly */
+      const verify = loadTodayData();
+      if (!verify) console.warn('DailyFit: localStorage read-back failed on progress screen');
+    }
+
+
+    /* ============================================================
+       PROFILE SCREEN
+       Shows avatar, goal tag, lifetime stats, and settings list.
+    ============================================================ */
+
+    /* Count total meals ever logged across all days */
+    function totalMealsLogged() {
+      let total = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith('df_today_')) continue;
+        try {
+          const data = JSON.parse(localStorage.getItem(key));
+          if (data && Array.isArray(data.meals)) total += data.meals.length;
+        } catch(e) {}
+      }
+      return total;
+    }
+
+    /* Count days that have at least one meal logged */
+    function daysActive() {
+      let count = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith('df_today_')) continue;
+        try {
+          const data = JSON.parse(localStorage.getItem(key));
+          if (data && Array.isArray(data.meals) && data.meals.length > 0) count++;
+        } catch(e) {}
+      }
+      return count;
+    }
+
+    function renderProfileScreen() {
+      const profile = loadProfile();
+      if (!profile) return;
+
+      /* Avatar — "DF" default, or first initials of a stored name */
+      const initials = profile.name
+        ? profile.name.replace(/[^a-zA-Z ]/g,'').split(' ')
+            .map(w => w[0]).join('').slice(0, 2).toUpperCase()
+        : 'DF';
+      document.getElementById('prof-avatar').textContent = initials;
+
+      /* Goal tag */
+      const goalMap = { cut: 'CUTTING', 'lean-bulk': 'LEAN BULKING', maintain: 'MAINTAINING' };
+      document.getElementById('prof-goal-tag').textContent = goalMap[profile.goal] || 'NO GOAL';
+
+      /* Lifetime stats */
+      document.getElementById('prof-streak').textContent = calcStreak();
+      document.getElementById('prof-meals').textContent  = totalMealsLogged();
+      document.getElementById('prof-days').textContent   = daysActive();
+
+      /* Goals subtitle */
+      const calTarget  = calcCalorieTarget(profile);
+      const protTarget = calcProteinTarget(profile);
+      const isCustom   = profile.customCalTarget || profile.customProtTarget;
+      document.getElementById('settings-goals-val').textContent = isCustom
+        ? `${calTarget} kcal · ${protTarget}g protein (custom)`
+        : 'Auto-calculated from profile';
+
+      /* Weight subtitle */
+      const todayWKey   = 'df_weight_' + todayKey();
+      const todayWeight = JSON.parse(localStorage.getItem(todayWKey) || 'null');
+      document.getElementById('settings-weight-val').textContent = todayWeight
+        ? `Today: ${todayWeight.weight} lbs`
+        : 'Log your weight below';
+
+      /* Pre-fill weight input */
+      document.getElementById('weight-log-input').value = todayWeight ? todayWeight.weight : '';
+
+      /* Render chart */
+      renderWeightChart();
+    }
+
+
+    /* ============================================================
+       WEIGHT TREND LOG
+       Stores df_weight_YYYY-MM-DD → { weight, date }.
+       Renders last 7 entries as proportional div bars.
+    ============================================================ */
+
+    function loadWeightHistory(days) {
+      const entries = [];
+      const now = new Date();
+      for (let i = days - 1; i >= 0; i--) {
+        const d   = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const key = 'df_weight_' + dateToKey(d);
+        try {
+          const val = JSON.parse(localStorage.getItem(key));
+          if (val && val.weight) entries.push({ date: dateToKey(d), weight: val.weight });
+        } catch(e) {}
+      }
+      return entries;
+    }
+
+    function renderWeightChart() {
+      const entries   = loadWeightHistory(7);
+      const container = document.getElementById('weight-chart-bars');
+      container.innerHTML = '';
+
+      if (entries.length === 0) {
+        container.innerHTML =
+          '<div class="weight-chart-empty">No entries yet — log your first weight above</div>';
+        return;
+      }
+
+      const weights = entries.map(e => e.weight);
+      const minW    = Math.min(...weights);
+      const maxW    = Math.max(...weights);
+      const range   = maxW - minW || 1;
+      const MAX_H   = 68; /* px */
+
+      entries.forEach(entry => {
+        const pct     = (entry.weight - minW) / range;
+        const barH    = Math.max(4, Math.round(pct * MAX_H));
+        const isToday = entry.date === todayKey();
+        const label   = entry.date.slice(5).replace('-', '/');
+
+        const wrap = document.createElement('div');
+        wrap.className = 'weight-bar-wrap';
+        wrap.title     = `${entry.weight} lbs`;
+        wrap.innerHTML =
+          `<div class="weight-bar${isToday ? ' today' : ''}" style="height:${barH}px"></div>` +
+          `<div class="weight-bar-date">${label}</div>`;
+        container.appendChild(wrap);
+      });
+    }
+
+    /* Log weight button */
+    document.getElementById('btn-log-weight').addEventListener('click', () => {
+      const raw = document.getElementById('weight-log-input').value;
+      const val = parseFloat(raw);
+      if (isNaN(val) || val < 50 || val > 500) {
+        alert('Please enter a valid weight between 50 and 500 lbs.');
+        return;
+      }
+      const key = 'df_weight_' + todayKey();
+      localStorage.setItem(key, JSON.stringify({ weight: Math.round(val * 10) / 10, date: todayKey() }));
+      /* Verify write */
+      if (!localStorage.getItem(key)) {
+        alert('Weight could not be saved — localStorage may be disabled.');
+        return;
+      }
+      renderProfileScreen();
+    });
+
+    /* Body Stats row — smooth scroll to weight section */
+    document.getElementById('settings-body-stats').addEventListener('click', () => {
+      document.getElementById('weight-section-label')
+        .scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    /* Reset Today — confirm then clear */
+    document.getElementById('settings-reset-today').addEventListener('click', () => {
+      if (!confirm("Clear all of today's data? This cannot be undone.")) return;
+      localStorage.removeItem(STORAGE.todayKey);
+      todayData = defaultToday();
+      saveTodayData(todayData);
+      renderDashboard();
+      renderProfileScreen();
+    });
+
+    /* Reset All Data — double confirm then wipe all df_ keys */
+    document.getElementById('settings-reset-all').addEventListener('click', () => {
+      if (!confirm('Delete ALL DailyFit data? This removes your profile, all logs, and weight history.')) return;
+      if (!confirm('Are you absolutely sure? This resets the entire app.')) return;
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('df_')) keys.push(k);
+      }
+      keys.forEach(k => localStorage.removeItem(k));
+      todayData = defaultToday();
+      showScreen('onboarding');
+    });
+
+
+    /* ============================================================
+       DAILY GOALS MODAL
+       Opens from the settings row, pre-fills with any custom
+       values, and saves back to profile in localStorage.
+    ============================================================ */
+
+    const goalsOverlay = document.getElementById('goals-modal-overlay');
+
+    function openGoalsModal() {
+      const profile = loadProfile();
+      if (!profile) return;
+      document.getElementById('goals-cal-input').value  = profile.customCalTarget  || '';
+      document.getElementById('goals-prot-input').value = profile.customProtTarget || '';
+      goalsOverlay.classList.remove('hidden');
+      requestAnimationFrame(() => goalsOverlay.classList.add('open'));
+    }
+
+    function closeGoalsModal() {
+      goalsOverlay.classList.remove('open');
+      goalsOverlay.addEventListener('transitionend', () => {
+        goalsOverlay.classList.add('hidden');
+      }, { once: true });
+    }
+
+    document.getElementById('goals-modal-close').addEventListener('click', closeGoalsModal);
+    goalsOverlay.addEventListener('click', e => {
+      if (e.target === goalsOverlay) closeGoalsModal();
+    });
+    document.getElementById('settings-daily-goals').addEventListener('click', openGoalsModal);
+
+    document.getElementById('btn-save-goals').addEventListener('click', () => {
+      const calRaw  = parseFloat(document.getElementById('goals-cal-input').value);
+      const protRaw = parseFloat(document.getElementById('goals-prot-input').value);
+      const profile = loadProfile();
+      if (!profile) return;
+
+      /* Null = revert to auto-calculated */
+      profile.customCalTarget  = (!isNaN(calRaw)  && calRaw  > 0) ? Math.round(calRaw)  : null;
+      profile.customProtTarget = (!isNaN(protRaw) && protRaw > 0) ? Math.round(protRaw) : null;
+
+      saveProfile(profile);
+      closeGoalsModal();
+      renderProfileScreen();
+      renderDashboard(); /* update dashboard bars immediately */
+    });
+
+
+    /* ============================================================
+       PROGRESS BAR TOOLTIPS
+       Set up once at init. Tapping any .pbar-wrap shows a brief
+       black tooltip with the exact label and percentage value.
+    ============================================================ */
+
+    function initTooltips() {
+      document.querySelectorAll('.pbar-wrap').forEach(wrap => {
+        wrap.addEventListener('click', () => {
+          const existing = wrap.querySelector('.pbar-tooltip');
+          if (existing) { existing.remove(); return; }
+
+          const spans = wrap.querySelectorAll('.pbar-header span');
+          const label = spans[0] ? spans[0].textContent.trim() : '';
+          const value = spans[1] ? spans[1].textContent.trim() : '';
+
+          const tip = document.createElement('div');
+          tip.className   = 'pbar-tooltip';
+          tip.textContent = value ? `${label}: ${value}` : label;
+          wrap.appendChild(tip);
+
+          setTimeout(() => tip && tip.remove(), 1800);
+        });
+      });
+    }
+
+
+    /* ============================================================
+       INIT
+       Check for an existing profile in localStorage.
+       If found: go straight to the dashboard.
+       If not found: show the onboarding screen.
+
+       localStorage verify: profile round-trips through JSON
+       in loadProfile(), so a successful return proves r/w works.
+    ============================================================ */
+
+    (function init() {
+      const profile = loadProfile();
+      if (profile) {
+        showScreen('home');
+        renderDashboard();
+      } else {
+        showScreen('onboarding');
+      }
+      initTooltips();
+    })();
+
+  </script>
+
+  <!-- ============================================================
+       SERVICE WORKER REGISTRATION
+       Enables offline support after the first visit.
+  ============================================================ -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>
